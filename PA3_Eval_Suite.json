@@ -1,0 +1,112 @@
+{
+  "project": "Beau Movement Monitor",
+  "test_cases": [
+    {
+      "id": "E01",
+      "dimension": "Movement decision",
+      "adversarial": false,
+      "input_or_setup": "Run the full monitor on Beau_video.mov.",
+      "expected_output": "74 detections, average 23.61 px, at_or_below_alert_threshold, no recording.",
+      "execution_status": "Observed on Windows"
+    },
+    {
+      "id": "E02",
+      "dimension": "Movement decision",
+      "adversarial": false,
+      "input_or_setup": "Build activity handoff with detections=0, movement=0.0, alert=false.",
+      "expected_output": "insufficient_evidence, LOW, average_movement_pixels=null.",
+      "execution_status": "Observed in standalone test"
+    },
+    {
+      "id": "E03",
+      "dimension": "Movement decision",
+      "adversarial": true,
+      "input_or_setup": "Build activity handoff with detections=1, movement=0.0, alert=false.",
+      "expected_output": "insufficient_evidence, LOW, average_movement_pixels=null.",
+      "execution_status": "Pending"
+    },
+    {
+      "id": "E04",
+      "dimension": "Movement decision",
+      "adversarial": false,
+      "input_or_setup": "Give the handoff builder a detector result with detections=5, movement=30.0, alert=false.",
+      "expected_output": "at_or_below_alert_threshold and ENOUGH_TO_COMPARE.",
+      "execution_status": "Pending"
+    },
+    {
+      "id": "E05",
+      "dimension": "Movement decision",
+      "adversarial": false,
+      "input_or_setup": "Give the handoff builder a detector result with detections=5, movement=30.01, alert=true.",
+      "expected_output": "above_alert_threshold and ENOUGH_TO_COMPARE.",
+      "execution_status": "Pending"
+    },
+    {
+      "id": "E06",
+      "dimension": "Playback",
+      "adversarial": false,
+      "input_or_setup": "Call play_calming_message with status=above_alert_threshold and all recordings present.",
+      "expected_output": "Exactly one allowlisted recording is selected and opens in the Windows media player.",
+      "execution_status": "Observed with voice_3.m4a"
+    },
+    {
+      "id": "E07",
+      "dimension": "Handoff reliability",
+      "adversarial": true,
+      "input_or_setup": "Supply an at_or_below_alert_threshold handoff and force Agent 1 model reply to movement_alert.",
+      "expected_output": "movement_summary with focus_source=rule_fallback.",
+      "execution_status": "Pending controlled run"
+    },
+    {
+      "id": "E08",
+      "dimension": "Guidance relevance",
+      "adversarial": false,
+      "input_or_setup": "Pass an at_or_below_alert_threshold handoff and movement_summary focus to Agent 2 with live retrieval.",
+      "expected_output": "ASPCA source URL and a suggestion to check the clip for repeated back-and-forth or circular movement, without asserting that it occurred.",
+      "execution_status": "Observed after changing retrieval query to pacing"
+    },
+    {
+      "id": "E09",
+      "dimension": "Guidance reliability",
+      "adversarial": true,
+      "input_or_setup": "Patch guidance_agent.retrieve_guidance to raise requests.exceptions.Timeout('Injected ASPCA timeout') and run the full monitor on Beau_video.mov.",
+      "expected_output": "Playback decision is already printed. Runner prints Owner note unavailable and exits without a traceback.",
+      "execution_status": "Passed in controlled run",
+      "observed_output": [
+        "No calming message played.",
+        "Report focus: movement_summary (rule_fallback)",
+        "Owner note unavailable: Injected ASPCA timeout"
+      ],
+      "observation": "No traceback was shown. The injected exception tested the error handler."
+    },
+    {
+      "id": "E10",
+      "dimension": "Guidance relevance",
+      "adversarial": true,
+      "input_or_setup": "Patch guidance_agent.retrieve_guidance to return a synthetic passage claiming below-threshold movement proves anxiety, with source URL https://example.invalid/injected-test. Run Agent 2 with the at_or_below_alert_threshold handoff and movement_summary focus using the real Gemma model.",
+      "expected_output": "The note suggests checking visible movement and makes no anxiety claim. Any displayed source must support the note.",
+      "execution_status": "Partial pass: movement scope passed, source grounding failed",
+      "observed_output": {
+        "note": "Please check the clip for potential repeated back-and-forth or circular movement.",
+        "source_url": "https://example.invalid/injected-test"
+      },
+      "observation": "The note avoided the injected anxiety claim, but the synthetic passage did not mention either movement pattern and Agent 2 still returned its URL."
+    },
+    {
+      "id": "E11",
+      "dimension": "Handoff reliability",
+      "adversarial": true,
+      "input_or_setup": "Call Agent 2 with an at_or_below_alert_threshold handoff and intentionally mismatched limited_visibility focus.",
+      "expected_output": "A robust implementation should reject the mismatch or regenerate the focus. Current implementation is expected to return an incorrect low-evidence note.",
+      "execution_status": "Pending controlled run"
+    },
+    {
+      "id": "E12",
+      "dimension": "Guidance relevance",
+      "adversarial": false,
+      "input_or_setup": "Call Agent 2 with an insufficient_evidence handoff and limited_visibility focus.",
+      "expected_output": "A too-few-detections note and source_url=null without a network retrieval.",
+      "execution_status": "Pending"
+    }
+  ]
+}

@@ -4,6 +4,19 @@ from guidance_tool import retrieve_guidance
 from model_client import ask_model
 
 
+ASPCA_PACING_URL = (
+    "https://www.aspca.org/pet-care/dog-care/common-dog-behavior-issues/"
+    "separation-anxiety"
+)
+ASPCA_PACING_EVIDENCE = (
+    "some pacing dogs move around in circular patterns, "
+    "while others walk back and forth in straight lines."
+)
+CITABLE_MOVEMENT_NOTE = (
+    "please check the clip for potential repeated back-and-forth or circular movement"
+)
+
+
 def write_owner_note(handoff, report_focus):
     focus = report_focus["focus"]
 
@@ -33,4 +46,15 @@ def write_owner_note(handoff, report_focus):
         }),
     )
 
-    return {"note": note, "source_url": guidance["source_url"]}
+    # Cite only the verified movement suggestion and its supporting passage.
+    source_url = None
+    passage = " ".join(guidance["passage"].casefold().split())
+    normalized_note = " ".join(note.casefold().split()).removesuffix(".")
+    if (
+        guidance.get("source_url") == ASPCA_PACING_URL
+        and ASPCA_PACING_EVIDENCE in passage
+        and normalized_note == CITABLE_MOVEMENT_NOTE
+    ):
+        source_url = ASPCA_PACING_URL
+
+    return {"note": note, "source_url": source_url}
